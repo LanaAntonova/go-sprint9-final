@@ -19,7 +19,7 @@ func generateRandomElements(size int) []int {
 	}
 	data := make([]int, size)
 	for i := 0; i < size; i++ {
-		data[i] = rand.Intn(10000) + 1 // положительные числа от 1 до 10000
+		data[i] = rand.Int() // положительные числа от 1 до 10000
 	}
 	return data
 }
@@ -49,44 +49,29 @@ func maxChunks(data []int) int {
 
 	chunkSize := len(data) / CHUNKS
 	if chunkSize == 0 {
-		chunkSize = 1 // если данных меньше 8
-	}
-
-	// Определяем реальное количество кусков
-	numChunks := (len(data) + chunkSize - 1)
-	if numChunks > CHUNKS {
-		numChunks = CHUNKS
+		return maximum(data)
 	}
 
 	var wg sync.WaitGroup
-	maxValues := make([]int, numChunks) // только нужное количество слотов
+	maxValues := make([]int, CHUNKS) // только нужное количество слотов
 
-	for i := 0; i < numChunks; i++ {
+	for i := 0; i < CHUNKS; i++ {
 		wg.Add(1)
 		startIdx := i * chunkSize
 		endIdx := startIdx + chunkSize
 
-		// Не выходим за пределы
-		if endIdx > len(data) {
+		// Последний кусок — до конца
+		if i == CHUNKS-1 {
 			endIdx = len(data)
 		}
 
-		// Если startIdx >= len(data), ничего не делаем
-		if startIdx >= len(data) {
-			go func(idx int) {
-				defer wg.Done()
-				maxValues[idx] = 0 // не должно быть таких случаев при правильной numChunks
-			}(i)
-		} else {
-			go func(chunk []int, idx int) {
-				defer wg.Done()
-				maxValues[idx] = maximum(chunk)
-			}(data[startIdx:endIdx], i)
-		}
+		go func(chunk []int, idx int) {
+			defer wg.Done()
+			maxValues[idx] = maximum(chunk)
+		}(data[startIdx:endIdx], i)
 	}
 
 	wg.Wait()
-
 	return maximum(maxValues)
 }
 
